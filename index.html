@@ -780,7 +780,7 @@
           </div>
           <div class="brand-title" style="font-size:14px;">BioPhD 科研工作台</div>
         </div>
-        <span class="offline-pill"><span class="offline-dot"></span>离线可用</span>
+        <button type="button" id="mobileAccountSyncBtn" class="offline-pill" style="cursor:pointer;border:1px solid var(--primary);background:var(--primary-tint);color:var(--primary);font-weight:600;display:inline-flex;align-items:center;gap:5px;"><span id="mobileAccountSyncDot" class="offline-dot" style="background:#f59e0b;"></span><span id="mobileAccountSyncText">👤 登录/同步</span></button>
       </div>
       <nav class="mobile-nav" id="mobileNav"></nav>
     </header>
@@ -5768,22 +5768,23 @@
           inView.style.display = sbUser ? 'flex' : 'none';
           if (emailEl && sbUser) emailEl.textContent = sbUser.email || sbUser.id;
         }
-        if (dot && txt) {
-          if (!sbUser) {
-            dot.style.background = '#f59e0b';
-            txt.textContent = '👤 登录 / 注册账号';
-          } else if (mode === 'syncing') {
-            dot.style.background = '#2563eb';
-            txt.textContent = '☁️ 正在同步...';
-          } else if (mode === 'err') {
-            dot.style.background = '#dc2626';
-            txt.textContent = '☁️ 同步异常（点此查看）';
-          } else {
-            dot.style.background = '#16a34a';
-            const shortMail = (sbUser.email || '').split('@')[0].slice(0, 10);
-            txt.textContent = `☁️ ${shortMail || '已登录'} · ${fmtSbTime(sbPref.lastSyncAt) || '已同步'}`;
-          }
+        const mDot = document.getElementById('mobileAccountSyncDot');
+        const mTxt = document.getElementById('mobileAccountSyncText');
+        let dotColor = '#16a34a', deskLabel = '', mobLabel = '';
+        if (!sbUser) {
+          dotColor = '#f59e0b'; deskLabel = '👤 登录 / 注册账号'; mobLabel = '👤 登录/同步';
+        } else if (mode === 'syncing') {
+          dotColor = '#2563eb'; deskLabel = '☁️ 正在同步...'; mobLabel = '同步中...';
+        } else if (mode === 'err') {
+          dotColor = '#dc2626'; deskLabel = '☁️ 同步异常（点此查看）'; mobLabel = '同步异常';
+        } else {
+          dotColor = '#16a34a';
+          const shortMail = (sbUser.email || '').split('@')[0].slice(0, 10);
+          deskLabel = `☁️ ${shortMail || '已登录'} · ${fmtSbTime(sbPref.lastSyncAt) || '已同步'}`;
+          mobLabel = `☁️ ${shortMail.slice(0, 6) || '已同步'}`;
         }
+        if (dot && txt) { dot.style.background = dotColor; txt.textContent = deskLabel; }
+        if (mDot && mTxt) { mDot.style.background = dotColor; mTxt.textContent = mobLabel; }
         if (msg && msgText) {
           msg.textContent = msgText;
           msg.style.color = mode === 'err' ? '#dc2626' : (mode === 'ok' ? '#15803d' : 'var(--text-soft)');
@@ -5865,11 +5866,14 @@
         sbPushTimer = setTimeout(() => sbSync('push', true), 2500);
       }
 
-      document.getElementById('accountSyncBtn').addEventListener('click', () => {
+      function openSbAccountModal() {
         document.getElementById('sbAutoSyncChk').checked = sbPref.autoSync !== false;
         setSbUi(sbUser ? 'ok' : 'idle', sbUser ? `已登录 ${sbUser.email}，上次同步：${sbPref.lastSyncAt ? new Date(sbPref.lastSyncAt).toLocaleString('zh-CN', { hour12: false }) : '尚未同步'}` : '输入邮箱和密码即可登录或注册个人账号。');
         document.getElementById('sbAuthModal').classList.add('open');
-      });
+      }
+      document.getElementById('accountSyncBtn').addEventListener('click', openSbAccountModal);
+      const mobSyncBtn = document.getElementById('mobileAccountSyncBtn');
+      if (mobSyncBtn) mobSyncBtn.addEventListener('click', openSbAccountModal);
       document.getElementById('closeSbModalBtn').addEventListener('click', () => document.getElementById('sbAuthModal').classList.remove('open'));
       document.getElementById('sbAuthModal').addEventListener('click', e => {
         if (e.target.id === 'sbAuthModal') document.getElementById('sbAuthModal').classList.remove('open');
